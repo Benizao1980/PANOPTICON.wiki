@@ -1,5 +1,5 @@
 Welcome to the PANOPTICON wiki!
 
 Worked examples: 
-- [Mammal adaptation in *Campylobacter jejuni*](link)
-- [Emerging lineage in Peruvian *Campylobacter coli*](link)
+- [Mammal adaptation in *Campylobacter jejuni*](https://github.com/Benizao1980/PANOPTICON/wiki/Mammal-adaptation-in-Campylobacter-jejuni)
+- [Emerging lineage in Peruvian *Campylobacter coli*](https://github.com/Benizao1980/PANOPTICON/wiki/Exploring-the-pangenome-of-Campylobacter-coli-from-Peru)
