@@ -1,5 +1,3 @@
-# PANOPTICON workflow
-
 This document describes a reproducible, end-to-end workflow for running PANOPTICON analyses on a pangenome gene presence/absence matrix and metadata.
 
 PANOPTICON is designed as a modular toolbox for exploring pangenome structure, diversity, and host association using gene presence/absence data (e.g. from PIRATE or Panaroo) with lineage-aware statistical testing and publication-ready visualisation.  (See repository README for overview.) 
