@@ -217,25 +217,19 @@ python -m panopticon.permdisp \
   --outdir results/stats
 ```
 
-## 6) Peru C. coli pangenome recipe (as used for Zang et al)
+## 6) Peru C. coli pangenome recipe
 
 This section captures a concrete, publication-oriented “default run” for the Peru dataset:
 
 Grouping variables
-
-host (human case, asymptomatic, commercial chicken, backyard chicken, pig, ruminant)
-
-CC (e.g. ST-1150 CC, ST-828 CC)
-
-optional: case_status (case vs asymptomatic)
+- host (human case, asymptomatic, commercial chicken, backyard chicken, pig, ruminant)
+- CC (e.g. ST-1150 CC, ST-828 CC)
+- optional: case_status (case vs asymptomatic)
 
 Outputs to include in manuscript
-
-Ordination plot (Jaccard + MDS/UMAP), coloured by host, shaped by CC
-
-Rarefaction curves stratified by host/source (pan + core, with CI)
-
-PERMANOVA effect size + p-value (and note restricted permutations within CC if used)
+- Ordination plot (Jaccard + MDS/UMAP), coloured by host, shaped by CC
+- Rarefaction curves stratified by host/source (pan + core, with CI)
+- PERMANOVA effect size + p-value (and note restricted permutations within CC if used)
 
 Minimal command set:
 
