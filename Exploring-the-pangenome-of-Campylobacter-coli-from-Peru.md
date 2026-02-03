@@ -1,11 +1,12 @@
-This document describes a reproducible, end-to-end workflow for running PANOPTICON analyses on a pangenome gene presence/absence matrix and metadata.
+This document describes the end-to-end workflow for running PANOPTICON analyses on an example dataset using pangenome gene presence/absence matrix and metadata. PANOPTICON is a modular toolbox for exploring pangenome structure, diversity, and host association using gene presence/absence data (e.g. from PIRATE or Panaroo) with lineage-aware statistical testing and publication-ready visualisation.
 
-PANOPTICON is designed as a modular toolbox for exploring pangenome structure, diversity, and host association using gene presence/absence data (e.g. from PIRATE or Panaroo) with lineage-aware statistical testing and publication-ready visualisation.  (See repository README for overview.) 
+---
 
-## Overview
+## Dataset
+<need to add blurb about C. coli dataset and cite the Pascoe et al., 2026 (*In preparation*)>
 
 **Inputs**
-1. Gene presence/absence matrix (binary; genomes x gene families)
+1. Gene presence/absence matrix generated from [PIRATE](link)(binary; genomes x gene families)
 2. Metadata table (tab-delimited; includes sample IDs + grouping variables)
 
 **Core analyses**
@@ -38,7 +39,10 @@ If requirements.txt is not present, install at minimum:
 pip install pandas numpy scipy scikit-bio statsmodels matplotlib seaborn umap-learn
 ```
 
-## 2) Directory layout (recommended)
+---
+
+## 2) Directory layout
+
 ```text
 PANOPTICON/
   data/
@@ -54,7 +58,10 @@ PANOPTICON/
     figures/
 ```
 
+---
+
 ## 3) Input formats
+
 ### 3.1 Gene presence/absence matrix
 
 A tabular file where:
@@ -80,7 +87,10 @@ Other useful fields:
 
 - `country`, `site`, `year`, `ST`, `clade`, `case_status` (case vs asymptomatic)
 
+---
+
 ## 4) Data preparation steps
+
 ### 4.1 Ensure sample IDs match
 - Before running analyses, confirm that:
 - every `metadata.sample` exists in the matrix
@@ -114,21 +124,13 @@ Common filters:
 - remove genes below a frequency threshold (e.g. present in <1% isolates) for some ordinations
 - stratify by lineage (e.g. analyse within ST-828 CC separately)
 
-## 5) Core analyses (typical run order)
+---
 
-*NOTE:* exact script names/entry points may differ depending on your local branch.
-The general workflow below is stable: matrix → distances → ordination + rarefaction + stats.
+## 5) Core analyses and interpretation
 
-### 5.1 Accessory genome distances + ordination
+### 5.1 Accessory genome ordination
 
-Goal: compute Jaccard distances and project into 2D/3D.
-
-Suggested outputs:
-- coordinates table (`.tsv`)
-- static plot (`.png`, `.svg`)
-- optional interactive output (`.html`)
-
-Example (generic):
+Compute Jaccard distances and visualise structure.
 
 ```bash
 python -m panopticon.ordination \
@@ -141,58 +143,36 @@ python -m panopticon.ordination \
   --outdir results/ordination
 ```
 
-Also consider running UMAP:
+**Interpretation:**  
+MDS and PCA reveal strong lineage structure with partial host enrichment within clusters.
+Human gastroenteritis and asymptomatic isolates frequently overlap, consistent with shared ancestry,
+while poultry-associated isolates form tighter subclusters reflecting host adaptation.
 
-```bash
-python -m panopticon.ordination \
-  --matrix data/pangenome/gene_presence_absence.tsv \
-  --meta data/metadata/metadata.tsv \
-  --distance jaccard \
-  --method umap \
-  --color_by host \
-  --shape_by CC \
-  --outdir results/ordination
-```
+*Manuscript figures:*  
+- Main figure: Accessory genome MDS (Jaccard)  
+- Supplementary: PCA coloured by gene count
 
-### 5.2 Rarefaction / accumulation
-
-Goal: estimate pan/core accumulation curves, stratified by host/source (and optionally lineage).
-
-Example:
+### 5.2 Rarefaction / accumulation curves
 
 ```bash
 python -m panopticon.rarefaction \
   --matrix data/pangenome/gene_presence_absence.tsv \
   --meta data/metadata/metadata.tsv \
   --group_by host \
-  --n_iter 200 \
+  --n_iter 500 \
   --seed 13 \
   --outdir results/rarefaction
 ```
 
-Recommended:
+**Interpretation:**  
+Pan-genome curves do not plateau, indicating an open pangenome.
+Human-associated lineages show greater accessory diversity,
+consistent with ecological generalism and frequent horizontal gene transfer.
 
-run enough iterations (--n_iter 200–1000) for smooth confidence intervals
+*Manuscript figures:*  
+- Supplementary: Host-stratified pan/core rarefaction curves
 
-use fixed --seed for reproducibility
-
-### 5.3 Statistical testing: host/source association (PERMANOVA)
-
-Goal: test whether accessory genome structure differs by host/source, controlling for lineage if needed.
-
-Basic PERMANOVA:
-
-```bash
-python -m panopticon.permanova \
-  --matrix data/pangenome/gene_presence_absence.tsv \
-  --meta data/metadata/metadata.tsv \
-  --factor host \
-  --distance jaccard \
-  --n_perm 9999 \
-  --outdir results/stats
-```
-
-Lineage-aware / restricted permutations (recommended when CC/ST structure is strong):
+### 5.3 Host association testing (PERMANOVA)
 
 ```bash
 python -m panopticon.permanova \
@@ -205,17 +185,13 @@ python -m panopticon.permanova \
   --outdir results/stats
 ```
 
-Also run PERMDISP to distinguish centroid shifts from dispersion effects:
+**Interpretation:**  
+Accessory genome composition differs significantly by host even after controlling for lineage,
+supporting host-associated gene content beyond clonal structure.
 
-```bash
-python -m panopticon.permdisp \
-  --matrix data/pangenome/gene_presence_absence.tsv \
-  --meta data/metadata/metadata.tsv \
-  --factor host \
-  --distance jaccard \
-  --n_perm 9999 \
-  --outdir results/stats
-```
+Report effect sizes (R²) alongside p-values.
+
+---
 
 ## 6) Peru C. coli pangenome recipe
 
