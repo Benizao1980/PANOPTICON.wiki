@@ -38,18 +38,7 @@ Consistent gene annotation is critical for pangenome analysis. Differences in ge
 ### Input preparation
 
 ```bash
-mkdir -p input
-```
-
-```bash
-find contigs -maxdepth 1 -type f \
-  \( -name "*.fa" -o -name "*.fna" -o -name "*.fasta" -o -name "*.fas" \) \
-  -printf "%f\n" | sort > input/InputFiles
-```
-
-```bash
-wc -l input/InputFiles
-head input/InputFiles
+ls contigs > InputFiles
 ```
 
 ### High-throughput annotation
