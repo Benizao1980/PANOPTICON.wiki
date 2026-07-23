@@ -1,106 +1,137 @@
-# Example project: animal-associated *Staphylococcus aureus*
+# Example workflow: animal-associated *Staphylococcus aureus*
 
 ## 1. Genome annotation
 
-Annotate all assemblies consistently using Bakta or Prokka.
+Annotate all assemblies using a single annotation pipeline (recommended: **Bakta**, alternatively **Prokka**).
 
-Example with Bakta:
+Example:
 
 ```bash
 bakta \
-  --db /path/to/bakta_db \
-  --output output/sample_001 \
-  --prefix sample_001 \
-  --threads 8 \
-  sample_001.fasta
+    --db /path/to/db \
+    --threads 8 \
+    --prefix sample01 \
+    sample01.fasta
 ```
 
-Collect the resulting `.gff3` files.
+Collect all resulting `.gff3` files.
 
-Consistency is more important than mixing annotations from multiple pipelines or versions.
+---
 
-## 2. Panaroo pangenome
+## 2. Construct the pangenome
 
-Run Panaroo on all GFF3 files:
+### Panaroo
 
 ```bash
 panaroo \
-  -i /path/to/gffs/*.gff \
-  -o panaroo_output \
-  --clean-mode strict \
-  --remove-invalid-genes \
-  -t 8
+    -i gffs/*.gff \
+    -o panaroo_output \
+    --clean-mode strict \
+    --remove-invalid-genes \
+    -t 16
 ```
 
-For a core-genome alignment:
+Generate a core-genome alignment:
 
 ```bash
 panaroo-msa \
-  -a core \
-  --core_threshold 0.98 \
-  -o panaroo_output \
-  --aligner mafft \
-  -t 8
+    -a core \
+    --core_threshold 0.98 \
+    -o panaroo_output \
+    --aligner mafft \
+    -t 16
 ```
 
-Important outputs:
+PANOPTICON preferentially uses
 
-```text
-gene_presence_absence.csv
+```
 gene_presence_absence.Rtab
-summary_statistics.txt
+```
+
+because it is substantially faster than parsing the full CSV.
+
+If available, PANOPTICON will also read
+
+```
+gene_presence_absence.csv
+```
+
+to recover gene names and annotations.
+
+The following files are recognised automatically:
+
+```
+gene_presence_absence.Rtab      (preferred)
+gene_presence_absence.csv       (optional)
+summary_statistics.txt          (optional)
 core_gene_alignment.aln
 core_gene_alignment_filtered.aln
 ```
 
-Use the filtered core alignment for maximum-likelihood phylogenetics where appropriate.
+---
 
-## 3. PANOPTICON
-
-Inspect the pangenome:
+## 3. Inspect the pangenome
 
 ```bash
 python pangenome_io.py \
-  --pangenome-tool panaroo \
-  --pangenome-out panaroo_output
+    --pangenome-tool panaroo \
+    --pangenome-out panaroo_output
 ```
 
-Generate initial summaries:
+---
+
+## 4. Explore pangenome structure
 
 ```bash
 python pangenome_plotting.py \
-  --pangenome-tool panaroo \
-  --pangenome-out panaroo_output \
-  --outdir panopticon_results \
-  --pangenome-bars \
-  --gene-freq \
-  --gene-counts \
-  --pca
+    --pangenome-tool panaroo \
+    --pangenome-out panaroo_output \
+    --outdir plots \
+    --pangenome-bars \
+    --gene-freq \
+    --gene-counts \
+    --pca
 ```
 
-Run host-aware analyses:
+---
+
+## 5. Population-aware host analyses
 
 ```bash
 python pangenome_host_association.py \
-  --pangenome-tool panaroo \
-  --pangenome-out panaroo_output \
-  --meta metadata.tsv \
-  --outdir host_association \
-  --group-col host \
-  --structure-col CC \
-  --rarefaction-per-group \
-  --assoc
+    --pangenome-tool panaroo \
+    --pangenome-out panaroo_output \
+    --meta metadata.tsv \
+    --group-col host \
+    --structure-col CC \
+    --outdir host_association \
+    --rarefaction-per-group \
+    --assoc
 ```
 
-Potential comparisons include:
-
-- pigs versus wild boar
-- pigs versus cattle
-- pigs versus chickens
-- livestock versus wildlife
-- ecologically connected versus physiologically similar hosts
-- within-lineage versus between-lineage accessory-gene sharing
-
-These analyses should be interpreted alongside a core-genome phylogeny and sampling structure.
-
 ---
+
+## 6. Quantify host gene sharing
+
+```bash
+python pangenome_host_sharing.py \
+    --pangenome-tool panaroo \
+    --pangenome-out panaroo_output \
+    --meta metadata.tsv \
+    --group-col ecology_group \
+    --outdir ecology_gene_sharing \
+    --rarefy \
+    --all-plots
+```
+
+This module generates:
+
+- pairwise gene-sharing heatmaps
+- Jaccard similarity matrices
+- host similarity networks
+- dendrograms
+- UpSet plots
+- private gene-family summaries
+- rarefied pairwise comparisons
+- group-core overlap analyses
+- publication-ready tables
