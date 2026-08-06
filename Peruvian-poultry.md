@@ -360,3 +360,64 @@ In particular:
 This makes the earlier family-table-derived composition plausible and raises a likely input-decoding issue in the current PIRATE binary FASTA loader. The current loader treats only `C` (or `1`) as presence and `A` as absence. Before using the normalised binary matrix for association, ordination, or rarefaction, the character encoding of the PIRATE binary FASTA must therefore be audited against `PIRATE.gene_families.ordered.tsv`.
 
 Do not regard either set of core/soft-core counts as final until this audit is complete.
+
+
+## PIRATE loader diagnosis: confirmed A/C polarity and family-order mismatch
+
+A direct comparison between `binary_presence_absence.fasta` and
+`PIRATE.gene_families.ordered.tsv` resolved the discrepancy.
+
+Observed binary FASTA encoding:
+
+```text
+Character counts: C=820513, A=792038
+Records: 467
+Sequence length: 3453
+```
+
+The sum of `PIRATE.gene_families.ordered.tsv:number_genomes` is **792,038**,
+which is exactly the number of `A` characters in the binary FASTA.
+
+Using `A` as presence reproduces the PIRATE prevalence bins exactly:
+
+```text
+PIRATE table:
+core >=99%        1356
+soft-core 95-99%    30
+shell 15-95%       619
+cloud <15%        1448
+
+A-as-present:
+core >=99%        1356
+soft-core 95-99%    30
+shell 15-95%       619
+cloud <15%        1448
+```
+
+Therefore **PIRATE binary FASTA uses `A = present` and `C = absent` for this
+output**, whereas the current PANOPTICON loader decodes `C = present`.
+
+A second problem was also identified. Position-wise family counts from the
+binary FASTA match only 282/3453 rows of the ordered family table when `A` is
+treated as presence, and the correlation between the two position-wise count
+vectors is negative. Thus the family positions in `binary_presence_absence.fasta`
+are not in the same order as rows in `PIRATE.gene_families.ordered.tsv`.
+
+Consequences for the current PANOPTICON loader:
+
+1. Presence/absence polarity is reversed.
+2. Positional assignment of PIRATE family names/annotations to binary FASTA
+   columns is unsafe.
+3. Previous PCA/MDS/CMH outputs generated through this loader should be
+   regenerated after the loader is fixed.
+
+### Recommended robust fix
+
+Use `PIRATE.gene_families.ordered.tsv` as the primary PIRATE source for both
+presence/absence and family metadata. Genome columns can be identified from
+the table and each non-empty cell treated as presence. Validate the resulting
+row sum against `number_genomes` for every family. Use
+`binary_presence_absence.fasta` only as an optional cross-check/fallback.
+
+This avoids dependence on undocumented A/C polarity and avoids assuming that
+binary FASTA columns are in the same family order as the ordered TSV.
